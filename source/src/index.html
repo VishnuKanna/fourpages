@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Four pages of I love you</title>
+<meta name="claude:search" content="A four-page scrolling love website. With a background song. Code turns into a field of red roses and a golden flower that opens, drawn in round dots, then a couple portrait drawn from 11.11, my forever, manifestation and my everything in many colours, a video drawn in digits or dots, and a kiss drawn from I love you in 86 languages. Scroll to turn the page, tap a word, double-tap to zoom.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#000">
+<style>
+/*FONTS*/
+*{box-sizing:border-box}
+html{background:#000;color-scheme:dark;scroll-snap-type:y mandatory;scrollbar-width:none;overscroll-behavior:none}
+html::-webkit-scrollbar{display:none}
+body{margin:0;color:#fff3e0;font:italic 20px/1.2 "Instrument Serif",Georgia,serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+section{height:100vh;scroll-snap-align:start;scroll-snap-stop:always}
+section h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+section img{display:block;width:100%;height:100%;object-fit:contain}
+#sky{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;outline:none}
+#sky.zoomed{touch-action:none;cursor:grab}
+#sky.drag{cursor:grabbing}
+#sky:focus-visible{outline:2px solid #ffd3a1;outline-offset:-2px}
+#caption{position:fixed;left:44px;right:44px;bottom:calc(env(safe-area-inset-bottom) + 76px);text-align:center;font-size:clamp(32px,6vw,52px);line-height:1.05;margin:0;font-weight:400;pointer-events:none;opacity:0;transition:opacity .8s;text-wrap:balance;text-shadow:0 0 30px #000,0 0 18px #000,0 0 10px #000,0 0 5px #000,0 1px 3px #000}
+#code{position:fixed;inset:0;background:#1b1816;display:flex;flex-direction:column;pointer-events:none;font:400 13px/20px "JetBrains Mono",ui-monospace,Menlo,monospace;color:#d8cfc7;transition:opacity .35s}
+#code.off{opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+#code header{background:#12100f;padding-top:env(safe-area-inset-top)}
+#code header b{display:inline-block;font-weight:400;padding:9px 18px 9px 16px;background:#1b1816;border-top:1px solid #e0a583}
+#code p{margin:0;padding:5px 16px;color:#8f857d}
+#lines{flex:1;min-height:0;width:100%;display:block}
+#ring{position:fixed;left:-14px;top:-14px;width:28px;height:28px;border:1.5px solid #ffe9c9;border-radius:50%;pointer-events:none;opacity:0;transition:opacity .3s}
+#pill{position:fixed;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 20px 11px;border:1px solid #c98f62;border-radius:22px;background:#2a150cf2;box-shadow:0 6px 30px #000a,0 0 34px #ff9d5533;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
+#pill canvas{display:block;height:36px;width:auto;max-width:78vw}
+#pill span{font-size:25px;color:#ffd3a1}
+.show{opacity:1!important}
+#bar{position:fixed;left:44px;right:44px;bottom:calc(env(safe-area-inset-bottom) + 14px);min-height:44px;display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px 10px;pointer-events:none;opacity:0;transition:opacity .6s;text-align:center}
+#hint{font-size:20px;color:#ffe3c2;text-shadow:0 0 12px #000,0 0 5px #000,0 0 3px #000}
+button{font:inherit;color:#ffe9cf;background:#24120aeb;border:1px solid #8a5f42;border-radius:22px;min-height:44px;padding:0 18px;cursor:pointer}
+#bar.show button{pointer-events:auto}
+button:hover{background:#3b2114}button:focus-visible{outline:2px solid #ffd3a1;outline-offset:2px}
+[hidden]{display:none!important}
+#skip{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 12px);background:none;border-color:transparent;color:#d9b797}
+nav{position:fixed;right:env(safe-area-inset-right);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;opacity:0;transition:opacity .6s}
+nav button{width:44px;padding:0;background:none;border:0;display:grid;place-items:center}
+nav button:hover{background:none}
+nav i{width:9px;height:9px;border-radius:50%;border:1.5px solid #ffe3c2;box-shadow:0 0 6px #000;transition:transform .3s,background .3s}
+nav button:hover i{transform:scale(1.3)}
+nav [aria-current] i{background:#ff7a80;border-color:#ff7a80;transform:scale(1.35)}
+#sound{position:fixed;left:calc(env(safe-area-inset-left) + 12px);top:calc(env(safe-area-inset-top) + 12px);background:#24120a99;border-color:transparent;color:#ffe3c2}
+#open{position:fixed;inset:0;width:100%;border:0;border-radius:0;background:#0009;font-size:clamp(36px,8vw,60px)}
+#open:hover{background:#0008}#open:focus-visible{outline-offset:-6px}
+#sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="pages">
+<section><h2>Roses and a golden flower</h2></section>
+<section><h2>Behind me</h2></section>
+<section><h2>Our video in digits</h2></section>
+<section><h2>The kiss</h2></section>
+</main>
+<canvas id="sky" tabindex="0" role="application" aria-label="Pictures made of the words I love you in many languages and the words 11.11, my forever, manifestation and my everything. Up and down arrows turn the page. Click a word to see what it says, double-click to zoom. Plus and minus zoom, Escape goes back."></canvas>
+<p id="caption"></p>
+<div id="ring"></div>
+<div id="pill"><canvas id="phrase" width="10" height="108"></canvas><span id="lang"></span></div>
+<div id="bar"><span id="hint"></span><button id="back" hidden>Back to the page</button><button id="style" hidden></button><button id="play" hidden></button><button id="again" hidden>Start again</button></div>
+<nav id="nav" aria-label="Pages"></nav>
+<div id="code" class="off" aria-hidden="true"><header><b>index.html</b></header><p>for-you &rsaquo; index.html</p><canvas id="lines"></canvas></div>
+<button id="skip" hidden>Skip</button>
+<button id="sound" hidden>Pause music</button>
+<button id="open" hidden>Tap to begin</button>
+<div id="sr" aria-live="polite"></div>
+<script>
+const ATLAS=/*ATLAS*/;
+const ATLAS_IMG="/*ATLASIMG*/";
+const ELEVEN=/*ELEVEN*/, ELEVEN_IMG="/*ELEVENIMG*/";
+const SONG="/*SONG*/";   // empty = no music
+const PICTURES={/*PICTURES*/};
+</script>
+<script id="app">
+/*APP*/
+</script>
+</body>
+</html>

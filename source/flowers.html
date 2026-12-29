@@ -1,0 +1,51 @@
+<!doctype html><body style="margin:0;background:#000"><script type="module">
+import * as T from '/three.module.js';
+const W=1600,H=900,r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,H);r.setClearColor(0);document.body.append(r.domElement);
+const cam=new T.PerspectiveCamera(30,W/H,.1,200),scene=new T.Scene();cam.position.set(0,7.4,14.6);cam.lookAt(0,.75,.6);cam.updateMatrixWorld();
+let s=7;const R=()=>{s=(s*16807)%2147483647;return s/2147483647};
+const lerp=(a,b,t)=>a+(b-a)*t;
+// one flower = petals; each petal follows a side profile that is closed in the bud and flares when open
+function flower(layers,open,NU=14,NV=20){
+  const P=[],UV=[],L=[],I=[];
+  layers.forEach((l,li)=>{for(let k=0;k<l.n;k++){
+    const o=Math.max(0,Math.min(1,open*1.25-l.late*.25)),az=(k+li*.5+(l.j||0)*(R()-.5))/l.n*Math.PI*2,base=P.length/3,h=l.h*(1+(l.j||0)*(R()-.5)*.5);
+    let x=l.r,y=l.y||0;
+    for(let j=0;j<=NV;j++){const v=j/NV;
+      const ph=lerp(lerp(l.b0,l.b1,Math.pow(v,.9)),lerp(l.o0,l.o1,v)+Math.max(0,v-.72)*l.curl,o);
+      if(j){x+=Math.sin(ph)*h/NV;y+=Math.cos(ph)*h/NV}
+      const w=l.w*Math.pow(Math.sin(Math.PI*Math.min(1,.10+.90*Math.pow(v,.8))),.62)*(1-.12*v*v)*(v>.985?.35:1),rr=Math.max(.04,x);
+      for(let i=0;i<=NU;i++){const u=i/NU*2-1,arc=u*w,wrap=Math.min(1.25,Math.abs(arc)/Math.max(rr,.16*h))*Math.sign(arc);
+        const flat=lerp(0,.55,o),a=az+wrap*(1-flat),ex=arc*flat,cup=lerp(0,.16*h,o)*u*u*v;
+        const ruf=.03*h*Math.sin(u*7+k*2+li)*v*v*(.3+o),rad=x+ruf;
+        P.push(Math.cos(a)*rad-Math.sin(az)*ex,y+cup+ruf*.6,Math.sin(a)*rad+Math.cos(az)*ex);UV.push(u,v);L.push(li/layers.length+R()*.0,k*.37%1)}}
+    for(let j=0;j<NV;j++)for(let i=0;i<NU;i++){const a=base+j*(NU+1)+i,b=a+NU+1;I.push(a,b,a+1,b,b+1,a+1)}}});
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(P,3));g.setAttribute('uv',new T.Float32BufferAttribute(UV,2));g.setAttribute('lay',new T.Float32BufferAttribute(L,2));g.setIndex(I);g.computeVertexNormals();return g}
+const mat=(gold)=>new T.ShaderMaterial({side:T.DoubleSide,uniforms:{bloom:{value:0},tone:{value:1},lamp:{value:new T.Vector3()}},vertexShader:`attribute vec2 lay;varying vec2 q,l;varying vec3 n,w;void main(){q=uv;l=lay;n=mat3(modelMatrix)*normal;w=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}`,
+fragmentShader:`varying vec2 q,l;varying vec3 n,w;uniform float bloom,tone;uniform vec3 lamp;
+void main(){vec3 N=normalize(n),V=normalize(cameraPosition-w);if(dot(N,V)<0.)N=-N;
+ float d=max(0.,dot(N,normalize(vec3(-.45,.85,.5)))),rim=pow(1.-max(0.,dot(N,V)),2.5);
+ float edge=smoothstep(.80,.99,abs(q.x))*smoothstep(.1,.5,q.y)+smoothstep(.90,1.,q.y);
+ float vein=pow(.5+.5*cos(q.x*26.*(1.-.3*q.y)),6.)*.5*(1.-abs(q.x)*.5);
+ ${gold?`vec3 c=mix(vec3(.62,.36,.05),vec3(1.,.80,.30),smoothstep(0.,.9,q.y));c=mix(c,vec3(1.,.90,.52),bloom*(.10+.40*q.y)*(.5+.5*l.x));
+ c*=(.14+.74*d+.14*l.x)*mix(.42,1.,smoothstep(0.,.75,q.y));c*=mix(vec3(1.15,.74,.42),vec3(1.05,.95,.80),smoothstep(.15,.95,c.g));c+=vec3(1.,.80,.34)*(edge*.36+vein*.20)+vec3(1.,.8,.4)*rim*.15+vec3(1.,.75,.35)*bloom*.10*(1.-q.y);`:
+ `vec3 c=mix(vec3(.20,.0,.012),vec3(.86,.028,.03),smoothstep(-.1,.85,q.y));c*=tone*(.16+1.05*d*d);
+ c+=vec3(1.,.13,.08)*(edge*.34+vein*.10)*(.25+.75*d)*tone;c+=vec3(.5,.02,.02)*rim*.25;
+ float g=length(w-lamp);c+=vec3(1.,.42,.14)*bloom*.55*exp(-g*g*.16)*(.3+edge);
+ c*=smoothstep(-17.,-4.,w.z)*.55+.45;`}
+ gl_FragColor=vec4(pow(clamp(c,0.,1.),vec3(.4545*1.55)),1.);}`});
+const rose=j=>[{n:3,r:.05,h:1.05,w:.5,b0:.35,b1:-.35,o0:.3,o1:-.2,curl:0,late:1,y:.1,j},{n:4,r:.12,h:1.15,w:.62,b0:.8,b1:-.6,o0:.7,o1:-.1,curl:1,late:.7,j},{n:5,r:.16,h:1.25,w:.72,b0:1.15,b1:-.65,o0:1.1,o1:.1,curl:2.4,late:.4,j},{n:6,r:.18,h:1.3,w:.8,b0:1.5,b1:-.6,o0:1.45,o1:.35,curl:4,late:0,j}];
+const reds=[0,1,2,3,4,5,6].map(i=>flower(rose(.35),.12+i*.11,10,14));
+const lampAt=new T.Vector3(0,2.6,3.2);const redM=[];
+for(let z=5.6;z>-24;z-=1.18){for(let x=-15-R();x<15;x+=1.35){const px=x+(R()-.5)*.9,pz=z+(R()-.5)*.8;
+  if(Math.hypot(px*1.0,(pz-3.4)*.75)<1.6||(pz>4.2&&Math.abs(px)<1.1)||(pz>2.5&&R()<.22))continue;
+  const m=mat(false);m.uniforms.tone.value=.85+R()*.6;m.uniforms.lamp.value=lampAt;redM.push(m);
+  const o=new T.Mesh(reds[Math.floor(R()*7)],m),k=.66+R()*.34;o.scale.setScalar(k);o.position.set(px,-.2+R()*.75,pz);o.rotation.set((R()-.35)*.7,R()*6.3,(R()-.5)*.7);scene.add(o)}}
+const green=new T.ShaderMaterial({vertexShader:`varying vec3 n;varying vec2 q;void main(){q=uv;n=normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec3 n;varying vec2 q;void main(){float d=.35+.65*max(0.,dot(normalize(n),normalize(vec3(-.5,.4,.8))));gl_FragColor=vec4(vec3(.22,.62,.12)*d*smoothstep(0.,.35,q.x)*1.25,1.);}`});
+const G=new T.Group();G.position.set(0,1.75,3.4);scene.add(G);
+const curve=new T.CatmullRomCurve3([new T.Vector3(-.5,-5.2,1),new T.Vector3(-.28,-3,.5),new T.Vector3(.04,-1.4,.12),new T.Vector3(0,.05,0)]);
+G.add(new T.Mesh(new T.TubeGeometry(curve,40,.065,10),green));
+const goldL=[{n:5,r:.03,h:1.25,w:.40,b0:.4,b1:-.4,o0:.45,o1:.05,curl:.4,late:1,y:.12},{n:6,r:.07,h:1.55,w:.50,b0:.85,b1:-.55,o0:.85,o1:.35,curl:.9,late:.6,y:.05},{n:7,r:.10,h:1.75,w:.58,b0:1.2,b1:-.62,o0:1.3,o1:.75,curl:1.2,late:.25},{n:7,r:.10,h:1.8,w:.60,b0:1.35,b1:-.62,o0:1.62,o1:1.05,curl:1.3,late:0,y:-.04}];
+const gm=mat(true);let gold=new T.Mesh(new T.BufferGeometry(),gm);G.add(gold);G.rotation.z=-.06;G.rotation.x=.22;
+window.shot=b=>{gold.geometry.dispose();gold.geometry=flower(goldL,b,18,26);gm.uniforms.bloom.value=b;redM.forEach(m=>m.uniforms.bloom.value=b);G.scale.setScalar(.75);gold.rotation.y=b*.5;r.render(scene,cam);return r.domElement.toDataURL('image/png')};
+window.ready=1;shot(+(new URLSearchParams(location.search).get('b')||1));
+</script>
