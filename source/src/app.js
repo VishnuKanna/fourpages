@@ -1,13 +1,19 @@
 // ─── Things you may want to change ─────────────────────────────────────────
 const CONFIG = {
   captions: [
-    'a field of roses, made of I love you',
+    '',                                       // page 1 has its own words, below
     'every language leads back to your eyes',
     'us, in numbers',
     'until it became us',
   ],
   hints: ['Scroll to turn the page', 'Tap a word. Double-tap to zoom.', '', 'Tap a word. Double-tap to zoom.'],
-  numberSays: '11.11 my forever 11.11',      // page 2: shown when any word is tapped; the words themselves are in eleven.cjs
+  goldWords: ['you are the one', 'Unnaale vaazhgiren'],      // page 1: written across the golden flower
+  roseWords: [                               // page 1: scattered over the red roses
+    'Nee chandhirano sooriyano', 'En nenjam thindaadum', 'Andha aadhiyanin kattalaiyum', 'Un icchai vendraadu',
+    'Rathinamo muthinamo', 'Un kanne mundhi varum', 'Mandhiramo sangeethamo', 'Un solle paadi varum',
+    'Unnaale vaazhgiren', 'Thannaale aadinen', 'Un kannaale saagiren', 'Uyire uyire Vaanam thoorum poo mazhai',
+    'Adhil aadava en thaenirai', 'Paavai paarkkum paarvaiyil', 'Irandhen pirandhen',
+  ],
   herColours: ['#ff5f8f', '#ffb347', '#ff7a5c', '#ffd98a'],   // page 2: her, in warm tones
   hisColours: ['#4fb3ff', '#8f7bff', '#3fd6c8', '#b9a4ff'],   // page 2: him, in cool tones
   digitsAcross: 140,        // page 3: digits in one row of the video. Fewer = bigger digits
@@ -19,7 +25,7 @@ const CONFIG = {
 // Units: a picture is 1 wide and h high. em = word size. path = camera stops: [second, x, y, width in view]; no x = whole picture
 const PAGES = [
   { pic: 'flowers', h: 900 / 1600, em: .0037, dots: true, cover: true, margin: .02, edge: [.5, .6], beat: .10,
-    bloom: { rect: [560 / 1600, 270 / 900, 500 / 1600, 400 / 900], grid: [5, 5], frames: 25, from: .5, to: 4.6, at: [.5, .262] },
+    bloom: { rect: [560 / 1600, 270 / 900, 500 / 1600, 400 / 900], grid: [5, 5], frames: 25, from: .5, to: 4.6, at: [.5, .262] }, goldLines: [[.492, .268, .0205], [.492, .318, .0165]],
     wind: [-.35, .95], curl: .30, path: [[0], [1], [5, .5, .27, .33], [7.5, .5, .27, .33], [11]] },
   { pic: 'behind', eleven: true, h: 1920 / 1080, em: .0058, beat: .38, wind: [-1.0, -.1], curl: .55, path: [[0], [2.2], [7.5, .292, .853, .56], [9.6, .292, .853, .56], [12.4]] },
   { pic: 'video', video: { cell: [200, 356], cols: 18, frames: 177, fps: 15 }, h: 356 / 200, path: [[0]] },
@@ -66,13 +72,60 @@ function layOut(pg, photo) {
   }
 }
 
-// Page 1: an even grid of round dots; each one still carries a phrase for when it is tapped
+// Page 1: an even grid of round dots, with the words from CONFIG written over them
 function layDots(pg, M) {
   const c = pg.pitch = pg.em; pg.firstRow = -Math.ceil(M / c);
   for (let r = pg.firstRow; r <= Math.ceil((pg.h + M) / c); r++) {
-    const row = []; for (let x = .5 - Math.ceil((.5 + M) / c) * c; x < 1 + M; x += c) { const o = { x, y: r * c, w: c, k: Math.floor(rand() * ATLAS.words.length), i: pg.words.length, c: 0 }; row.push(o); pg.words.push(o); }
+    const row = []; for (let x = .5 - Math.ceil((.5 + M) / c) * c; x < 1 + M; x += c) { const o = { x, y: r * c, w: c, k: 0, i: pg.words.length, c: 0 }; row.push(o); pg.words.push(o); }
     pg.rows.push(row);
   }
+}
+
+const TYPE = 72, TALL = 108, PAD = 14;       // size of the lettering in its texture
+function writeLines(pg, photo, bloom) {
+  const texts = [...CONFIG.goldWords, ...CONFIG.roseWords], G = CONFIG.goldWords.length, sheet = document.createElement('canvas'), b = pg.bloom, m = sheet.getContext('2d');
+  const font = TYPE + 'px "Playfair Display",Georgia,serif'; m.font = '700 ' + font;
+  const wide = texts.map(t => Math.ceil(m.measureText(t).width)); sheet.width = Math.max(...wide) + 2 * PAD; sheet.height = texts.length * TALL;
+  m.fillStyle = '#000'; m.fillRect(0, 0, sheet.width, sheet.height); m.fillStyle = '#fff'; m.font = '700 ' + font; m.textBaseline = 'middle';
+  texts.forEach((t, k) => m.fillText(t, PAD, k * TALL + TALL * .5));
+  // what is under a point once the flower is open: 2 gold, 1 red, 0 dark
+  const W = 800, H = 450, g = Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', { willReadFrequently: true });
+  g.drawImage(photo, 0, 0, W, H); const cw = bloom.width / b.grid[0], ch = bloom.height / b.grid[1], f = b.frames - 1;
+  g.drawImage(bloom, f % b.grid[0] * cw, Math.floor(f / b.grid[0]) * ch, cw, ch, b.rect[0] * W, b.rect[1] * H, b.rect[2] * W, b.rect[3] * H);
+  const px = g.getImageData(0, 0, W, H).data;
+  pg.under = (x, y) => { const i = 4 * (clamp(Math.floor(y * W), 0, H - 1) * W + clamp(Math.floor(x * W), 0, W - 1)), R = px[i], Gr = px[i + 1]; return Math.max(R, Gr) < 24 ? 0 : Gr > R * .42 ? 2 : 1; };
+  const lines = pg.lines = [], add = (k, x, y, em, a) => lines.push({ k, x, y, em, a, w: wide[k] / TYPE * em, h: em, gold: k < G, text: texts[k], i: lines.length, r: rand() });
+  pg.goldLines.forEach(([x, y, em], k) => { if (k < G) add(k, x, y, em, 0); });
+  const half = (w, h, a) => [(w * Math.cos(a) + h * Math.abs(Math.sin(a))) / 2, (h * Math.cos(a) + w * Math.abs(Math.sin(a))) / 2];
+  const place = (k, em, x0, x1, tries, need, gap) => {
+    const w = wide[k] / TYPE * em;
+    for (let n = 0; n < tries; n++) {
+      const a = (rand() - .5) * .22, [hx, hy] = half(w, em, a); if (x1 - x0 < 2 * hx) return false;
+      const x = x0 + hx + rand() * (x1 - x0 - 2 * hx), y = .012 + hy + rand() * (pg.h - .024 - 2 * hy);
+      if (y - hy < .056 && x - hx < .475 && x + hx > .33) continue;                        // the music button sits here on phones
+      if (lines.some(l => { const [lx, ly] = half(l.w, l.em, l.a); return Math.abs(l.x - x) < lx + hx + gap && Math.abs(l.y - y) < ly + hy + gap * .4; })) continue;
+      if (lines.some(l => l.k === k && Math.hypot(l.x - x, l.y - y) < .2)) continue;
+      let red = 0, gold = 0; for (let i = 0; i <= 12; i++) for (const o of [-.6, 0, .6]) { const d = (i / 12 - .5) * w * 1.05, u = pg.under(x + d * Math.cos(a) - o * em * Math.sin(a), y + d * Math.sin(a) + o * em * Math.cos(a)); red += u === 1; gold += u === 2; }
+      if (gold > 1 || red < 39 * need) continue;
+      add(k, x, y, em, a); return true;
+    }
+    return false;
+  };
+  // every line once in the middle, where a phone can see it; then again across the whole field
+  const order = CONFIG.roseWords.map((_, i) => i + G).sort((p, q) => wide[q] - wide[p]);
+  const golden = lines.length, middle = order.filter(k => !CONFIG.goldWords.includes(texts[k])); let best = [];   // not what the flower already says
+  for (let n = 0; n < 80 && best.length < golden + middle.length; n++) {                           // shuffle until every line has found a spot
+    lines.length = golden; for (const k of middle) [.0118, .0108, .0098, .0092].some(em => place(k, em, .372, .628, 160, .45, .002));
+    if (lines.length > best.length) best = lines.slice();
+  }
+  lines.splice(0, lines.length, ...best);
+  for (let n = 0; n < 4; n++) for (const k of order) { const em = .0115 + rand() * .008; place(k, em, .052, .948, 60, .72, .012); }
+  pg.lineBoxes = lines.map(l => [l.k * TALL, wide[l.k] + 2 * PAD]); pg.lineSheet = sheet;
+  // a soft shadow behind the words, where the dots grow dim
+  const S = 1024, shade = Object.assign(document.createElement('canvas'), { width: S, height: Math.round(S * pg.h) }), q = shade.getContext('2d');
+  q.fillStyle = '#000'; q.fillRect(0, 0, S, S); q.lineCap = 'round'; q.strokeStyle = '#fff';
+  for (const l of lines) for (const [k, al] of [[1.7, .25], [1.35, .5], [1.05, 1]]) { q.globalAlpha = al; q.lineWidth = l.em * S * k; const d = Math.max(0, l.w / 2 - l.em * .3) * S; q.beginPath(); q.moveTo(l.x * S - d * Math.cos(l.a), l.y * S - d * Math.sin(l.a)); q.lineTo(l.x * S + d * Math.cos(l.a), l.y * S + d * Math.sin(l.a)); q.stroke(); }
+  pg.shade = shade;
 }
 
 // ─── WebGL: one quad per phrase, coloured by the picture underneath it ──────
@@ -203,7 +256,7 @@ const VERT1 = `#version 300 es
 precision highp float;
 layout(location=0) in vec2 corner;
 layout(location=1) in vec4 word; layout(location=2) in vec2 index;
-uniform sampler2D photo, sheet;
+uniform sampler2D photo, sheet, shade; uniform float words;
 uniform vec2 cam, view, wind, flower, touch, grid; uniform vec4 rect;
 uniform float scale, size, gone, curl, ph, time, spark, still, frame, beat, picked, pickA, since;
 out vec2 at2; flat out vec3 tone; flat out float born, radius;
@@ -237,6 +290,7 @@ void main(){
     float k=clamp((1.-gone)*2.-order*.55-r1*.45,0.,1.), loose=1.-smoothstep(.55,1.,k);
     at=path(k,home,r1,r2); radius*=1.+.35*loose*r2; born=smoothstep(0.,.12,k);
   }
+  if(spark<=0.){ float dim=words*textureLod(shade,q,0.).r; c*=1.-.80*dim; radius*=1.-.25*dim; }
   tone=c; at2=(corner-.5)*WIDE;
   vec2 xy=(at+at2*size-cam)*scale; gl_Position=vec4(xy.x*2./view.x,-xy.y*2./view.y,0.,1.);
 }`;
@@ -250,7 +304,26 @@ void main(){
   o=vec4(c*ink+tone*glow*(1.-ink),ink)*born;
 }`;
 
-let gl, dots1, words4, text1, atlasImg, elevenImg;
+// Page 1: the words over the dots
+const VERT5 = `#version 300 es
+precision highp float;
+layout(location=0) in vec2 corner; layout(location=1) in vec4 spot; layout(location=2) in vec4 box;   // x y size angle; top width gold random
+uniform vec2 cam, view, sheetSize; uniform float scale, picked, pickA, shown, gone, time;
+out vec2 uv; flat out vec4 tone;
+void main(){
+  vec2 full=vec2(box.y,${TALL}.), l=(corner-.5)*full/${TYPE}.*spot.z; float c=cos(spot.w), s=sin(spot.w), on=float(gl_InstanceID)==picked?pickA:0.;
+  float a=smoothstep(0.,.9,shown-.8-box.w*2.6)*(1.-smoothstep(0.,.25,gone));
+  vec2 p=(spot.xy+mat2(c,s,-s,c)*l*(1.+on*.08)-cam)*scale; uv=(vec2(0.,box.x)+corner*full)/sheetSize;
+  vec3 col=box.z>.5?vec3(1.,.95,.72):mix(vec3(1.,.80,.76),vec3(1.,.93,.88),fract(box.w*7.));
+  col*=.96+.04*sin(time*(.6+box.w)+box.w*40.); tone=vec4(mix(col,vec3(1.),on),a);
+  gl_Position=vec4(p.x*2./view.x,-p.y*2./view.y,0.,1.);
+}`;
+const FRAG5 = `#version 300 es
+precision highp float;
+in vec2 uv; flat in vec4 tone; uniform sampler2D glyphs; out vec4 o;
+void main(){ float a=texture(glyphs,uv,-.6).r, w=max(fwidth(a),.02); a=mix(a,smoothstep(.5-w,.5+w,a),.35); float halo=textureLod(glyphs,uv,3.5).r*.18; o=vec4(tone.rgb*a+vec3(1.,.35,.2)*halo*(1.-a),a)*tone.a; }`;
+
+let gl, lines5, linesTex, shadeTex, dots1, words4, text1, atlasImg, elevenImg;
 function program(vs, fs) {
   const p = gl.createProgram(), u = {};
   for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
@@ -283,7 +356,7 @@ function digitStrip() {                      // ten digits, thin to dense, so br
 function startGL(pics) {
   gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance' });
   if (!gl) return false;
-  try { text1 = program(VERT, FRAG); words4 = program(VERT4, FRAG4); dots1 = program(VERT1, FRAG1); } catch (e) { console.error(e); return false; }
+  try { text1 = program(VERT, FRAG); words4 = program(VERT4, FRAG4); dots1 = program(VERT1, FRAG1); lines5 = program(VERT5, FRAG5); } catch (e) { console.error(e); return false; }
   const quad = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, quad); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
   const attr = (loc, buf, data, size, div) => { gl.bindBuffer(gl.ARRAY_BUFFER, buf); if (data) gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, size, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(loc, div); };
   for (const pg of PAGES) {
@@ -293,6 +366,12 @@ function startGL(pics) {
       attr(2, gl.createBuffer(), Float32Array.from(pg.words.flatMap(w => [w.i, w.c])), 2, 1);
     }
     pg.tex = texture(pics[pg.pic], !pg.video);
+    if (pg.lines) {
+      pg.lineVao = gl.createVertexArray(); gl.bindVertexArray(pg.lineVao); attr(0, quad, null, 2, 0);
+      attr(1, gl.createBuffer(), Float32Array.from(pg.lines.flatMap(l => [l.x, l.y, l.em, l.a])), 4, 1);
+      attr(2, gl.createBuffer(), Float32Array.from(pg.lines.flatMap((l, i) => [...pg.lineBoxes[i], l.gold ? 1 : 0, l.r])), 4, 1);
+      linesTex = texture(pg.lineSheet, true, gl.R8, gl.RED); shadeTex = texture(pg.shade, false, gl.R8, gl.RED);
+    }
   }
   glyphTex = texture(atlasImg, true, gl.R8, gl.RED); elevenTex = texture(elevenImg, true, gl.R8, gl.RED); bloomTex = texture(pics.bloom, false); digitTex = texture(digitStrip(), true, gl.R8, gl.RED);
   let U = text1.u; gl.useProgram(text1.p);
@@ -302,7 +381,8 @@ function startGL(pics) {
   for (const pg of PAGES) if (!pg.video) pg.boxes = new Float32Array(pg.atlas.words.flatMap(w => [w[2], w[3], w[4], 0]));
   gl.uniform1f(U.still, calm ? 1 : 0);
   U = words4.u; gl.useProgram(words4.p); gl.uniform1i(U.digits, 0); gl.uniform1i(U.sheet, 1); gl.uniform1f(U.cols, CONFIG.digitsAcross);
-  U = dots1.u; gl.useProgram(dots1.p); gl.uniform1i(U.photo, 0); gl.uniform1i(U.sheet, 1); gl.uniform1f(U.still, calm ? 1 : 0);
+  U = dots1.u; gl.useProgram(dots1.p); gl.uniform1i(U.photo, 0); gl.uniform1i(U.sheet, 1); gl.uniform1i(U.shade, 2); gl.uniform1f(U.still, calm ? 1 : 0);
+  gl.useProgram(lines5.p); gl.uniform1i(lines5.u.glyphs, 0);
   gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.clearColor(0, 0, 0, 1);
   return true;
 }
@@ -359,6 +439,12 @@ function zoomAt(px, py, factor) {
 // ─── Choosing a word ───────────────────────────────────────────────────────
 const sel = { pg: null, word: null, x: 0, y: 0, a: 0, on: false, t0: 0 };
 function nearest(pg, wx, wy) {
+  if (pg.lines) {                                          // page 1: the closest line; a tap on the golden flower always gives a golden one
+    const away = l => { const c = Math.cos(l.a), n = Math.sin(l.a), dx = wx - l.x, dy = wy - l.y; return Math.hypot(Math.max(0, Math.abs(dx * c + dy * n) - l.w / 2), Math.max(0, Math.abs(dy * c - dx * n) - l.em / 2)); };
+    const close = a => a.reduce((p, l) => away(l) < away(p) ? l : p), any = close(pg.lines); if (away(any) === 0) return any;
+    const gold = pg.under(wx, wy) === 2 && Math.abs(wx - pg.bloom.at[0]) < .13 && Math.abs(wy - .29) < .1;
+    return close(pg.lines.filter(l => l.gold === gold));
+  }
   const s = pg.cam.s, r0 = Math.round(wy / pg.pitch) - pg.firstRow, reach = Math.ceil(24 / s / pg.pitch) + 1;
   let best = null, bd = 1e9;
   for (let r = r0 - reach; r <= r0 + reach; r++) for (const w of pg.rows[r] || []) {
@@ -370,7 +456,7 @@ function nearest(pg, wx, wy) {
 const phraseCtx = $('phrase').getContext('2d', { willReadFrequently: true });
 function pick(pg, word, x, y) {
   Object.assign(sel, { pg, word, x, y, t0: performance.now(), on: true });
-  if (pg.eleven) { $('phrase').hidden = true; $('lang').textContent = $('sr').textContent = CONFIG.numberSays; }
+  if (pg.lines || pg.eleven) { $('phrase').hidden = true; $('lang').textContent = $('sr').textContent = pg.lines ? word.text : pg.atlas.words[word.k][1]; }
   else sayPhrase(ATLAS.words[word.k]);
   $('pill').classList.add('show'); $('ring').classList.add('show'); dirty = true; drawUI();
 }
@@ -386,7 +472,7 @@ function unpick() { sel.on = false; $('pill').classList.remove('show'); $('ring'
 function placePill() {
   if (!sel.on) return;
   const { cam } = sel.pg, x = (sel.x - cam.x) * cam.s + vw / 2, y = (sel.y - cam.y) * cam.s + vh / 2, p = $('pill');
-  const w = p.offsetWidth, h = p.offsetHeight, lift = Math.max(26, sel.pg.em * cam.s * .95), above = y - lift - h > 8;
+  const w = p.offsetWidth, h = p.offsetHeight, lift = Math.max(26, (sel.word.em || sel.pg.em) * cam.s * .95), above = y - lift - h > 8;
   p.style.transform = `translate(${clamp(x - w / 2, 8, Math.max(8, vw - w - 8))}px,${above ? y - lift - h : y + lift}px)`;
   $('ring').style.transform = `translate(${x}px,${y}px)`;
   p.style.visibility = $('ring').style.visibility = x > -20 && x < vw + 20 && y > -20 && y < vh + 20 ? '' : 'hidden';
@@ -395,7 +481,7 @@ function tap(px, py) {
   const pg = page(); if (!settled() || pg.video) return;
   if (pg.mode === 'path' && pg.t < pg.path[pg.path.length - 1][0]) pg.mode = 'hold';    // a tap stops the camera where it is
   const [x, y] = toWorld(pg, px, py), w = nearest(pg, x, y);
-  if (w) pick(pg, w, clamp(x, w.x - w.w / 2, w.x + w.w / 2), w.y); else unpick();
+  if (w && pg.lines) pick(pg, w, x, y); else if (w) pick(pg, w, clamp(x, w.x - w.w / 2, w.x + w.w / 2), w.y); else unpick();
 }
 function doubleTap(px, py) {
   const pg = page(); if (!settled()) return;
@@ -404,7 +490,7 @@ function doubleTap(px, py) {
     const [x, y] = toWorld(pg, px, py); return flyTo(pg, clamp(x, 0, 1), clamp(y, 0, pg.h), pg.cam.s * 3.2, 1300);
   }
   const em = pg.em * pg.cam.s, w = sel.word; if (!w || !sel.on) return;
-  if (pg.dots) { if (em > 40) return goHome(); sel.x = w.x; sel.y = w.y; return flyTo(pg, w.x, w.y, Math.min(52, em * 4) / pg.em, 1600); }
+  if (pg.lines) { const s = Math.min(vw * .8 / w.w, vh * .3 / w.em); if (pg.cam.s > s * .9) return goHome(); sel.x = w.x; sel.y = w.y; return flyTo(pg, w.x, w.y, s, 1600); }
   if (em >= 44) return goHome();
   sel.x = w.x; sel.y = w.y;
   flyTo(pg, w.x, w.y, (em < 15 ? 17 : 48) / pg.em, em < 15 ? 1900 : 1200);
@@ -512,7 +598,7 @@ $('style').onclick = () => { dots = !dots; dirty = true; drawUI(); };
 $('play').onclick = () => { playing = !playing; drawUI(); };
 function drawUI() {
   const i = active(), pg = PAGES[i], here = settled(), zoomed = pg.mode === 'user';
-  const say = here && !zoomed && !sel.on && pg.t > .7 && pg.t < 6;
+  const say = !!CONFIG.captions[i] && here && !zoomed && !sel.on && pg.t > .7 && pg.t < 6;
   const key = [i, here, zoomed, say, dots, playing, sel.on, !!intro].join(); if (key === uiKey) return; uiKey = key;
   $('caption').classList.toggle('show', say); if (say) $('caption').textContent = CONFIG.captions[i];
   $('bar').classList.toggle('show', here); $('nav').classList.toggle('show', !intro); $('sound').hidden = !song || !!intro;
@@ -623,13 +709,18 @@ function drawPage(pg, come, leave, now, dt) {
 }
 function drawDots(pg, gone, leave, s, time, now) {
   const U = dots1.u, c = pg.cam, b = pg.bloom, way = leave > 0 ? -1 : 1, chosen = sel.pg === pg && sel.word, open = calm ? 1 : smooth(b.from, b.to, pg.t);
-  gl.useProgram(dots1.p); use(0, pg.tex); use(1, bloomTex);
+  gl.useProgram(dots1.p); use(0, pg.tex); use(1, bloomTex); use(2, shadeTex);
+  const shown = calm ? 99 : pg.t; gl.uniform1f(U.words, smooth(.8, 3.6, shown) * (1 - smooth(0, .3, gone)));
   gl.uniform2f(U.cam, c.x, c.y); gl.uniform2f(U.view, vw, vh); gl.uniform1f(U.scale, s); gl.uniform1f(U.size, pg.em); gl.uniform1f(U.ph, pg.h); gl.uniform1f(U.time, time);
   gl.uniform1f(U.gone, gone); gl.uniform2f(U.wind, pg.wind[0] * way, pg.wind[1] * way); gl.uniform1f(U.curl, pg.curl); gl.uniform1f(U.beat, pg.beat);
   gl.uniform4fv(U.rect, b.rect); gl.uniform2fv(U.grid, b.grid); gl.uniform1f(U.frame, open * (b.frames - 1.001)); gl.uniform2fv(U.flower, b.at);
-  gl.uniform1f(U.picked, chosen ? sel.word.i : -1); gl.uniform1f(U.pickA, chosen ? sel.a : 0); gl.uniform2f(U.touch, sel.x, sel.y); gl.uniform1f(U.since, chosen && !calm ? Math.min(9, (now - sel.t0) / 1000) : -1);
+  gl.uniform1f(U.picked, -1); gl.uniform1f(U.pickA, 0); gl.uniform2f(U.touch, sel.x, sel.y); gl.uniform1f(U.since, chosen && !calm ? Math.min(9, (now - sel.t0) / 1000) : -1);
   gl.uniform1f(U.spark, 0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pg.words.length);
   if (open > .3 && !calm) { gl.uniform1f(U.spark, smooth(.3, 1, open) * (1 - smooth(0, .4, gone))); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, 90); }
+  const L = lines5.u; gl.useProgram(lines5.p); gl.bindVertexArray(pg.lineVao); use(0, linesTex);
+  gl.uniform2f(L.cam, c.x, c.y); gl.uniform2f(L.view, vw, vh); gl.uniform1f(L.scale, s); gl.uniform2f(L.sheetSize, pg.lineSheet.width, pg.lineSheet.height); gl.uniform1f(L.time, time);
+  gl.uniform1f(L.shown, shown); gl.uniform1f(L.gone, gone); gl.uniform1f(L.picked, chosen ? sel.word.i : -1); gl.uniform1f(L.pickA, chosen ? sel.a : 0);
+  gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pg.lines.length);
 }
 let last = 0;
 function frame(now) {
@@ -660,8 +751,8 @@ function frame(now) {
   const names = [...new Set([...PAGES.map(p => p.pic), 'bloom'])], pics = {};
   const loaded = await Promise.all([loadImage(ATLAS_IMG), loadImage(ELEVEN_IMG), ...names.map(n => loadImage(PICTURES[n]))]);
   [atlasImg, elevenImg] = loaded; names.forEach((n, i) => { pics[n] = loaded[i + 2]; });
-  try { await document.fonts.load('20px "JetBrains Mono"'); await document.fonts.ready; } catch {}
-  for (const pg of PAGES) if (!pg.video) layOut(pg, pics[pg.pic]);
+  try { await Promise.all([document.fonts.load('20px "JetBrains Mono"'), document.fonts.load('700 72px "Playfair Display"')]); await document.fonts.ready; } catch {}
+  for (const pg of PAGES) if (!pg.video) { layOut(pg, pics[pg.pic]); if (pg.dots) writeLines(pg, pics[pg.pic], pics.bloom); }
   if (!startGL(pics)) {                                      // no WebGL: show the pictures as they are
     canvas.remove(); PAGES.forEach((p, i) => { if (!p.video) { pics[p.pic].alt = CONFIG.captions[i]; sections[i].append(pics[p.pic]); } else sections[i].remove(); }); return;
   }
